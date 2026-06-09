@@ -118,7 +118,52 @@ An example script is provided [here](https://github.com/jade5638/waverider_gener
 </p>
 <p align="center">Waverider Example Plots</p>
 
-# 3. License
+# 3. Differentiable PyTorch Geometry
+
+The package also provides a fixed-topology geometry path for automatic
+differentiation and surrogate-based shape optimization:
+
+```python
+import torch
+from waverider_generator import generate_waverider_surface_torch
+
+x_design = torch.tensor(
+    [0.2, 0.6, 0.2, 0.1],
+    dtype=torch.float64,
+    requires_grad=True,
+)
+
+geom = generate_waverider_surface_torch(
+    x_design,
+    w=4.2,
+    h=1.876,
+    M_design=5.561,
+    beta_deg=15.0,
+    n_planes=50,
+    n_streamline_pts=50,
+)
+
+coords = geom["panel_centers"]
+area_vectors = geom["area_vectors"]
+
+# Replace this smooth placeholder with a trained pressure surrogate.
+pressure = 1.0 + 0.1 * coords[:, 0] - 0.05 * coords[:, 1]
+force = -pressure[:, None] * area_vectors
+drag = force[:, 0].sum()
+lift = force[:, 1].sum()
+objective = -(lift / (drag + 1e-8))
+objective.backward()
+print(x_design.grad)
+```
+
+This path lives in `waverider_generator/differentiable.py`. It uses Torch-only
+Bezier evaluation, fixed-iteration solving, fixed-step RK4 integration, and
+structured surface panels. It deliberately performs no CAD/STL export or file
+I/O. Its fixed-size grids keep the topology stable across valid designs and
+preserve the autograd graph from the four design variables to panel centers
+and area vectors.
+
+# 4. License
 MIT License
 
 Copyright (c) 2024 jade5638
@@ -141,7 +186,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-# 4. Citing
+# 5. Citing
 
 Please use the reference.bib file provided, or cite as :
 
@@ -149,7 +194,7 @@ Jade Nassif. Waverider Generator 3.0.1. Dec. 2025.
 
 URL : [https://github.com/jade5638/waverider_generator](https://github.com/jade5638/waverider_generator).
 
-# 5. References
+# 6. References
 
 [1] Jiwon Son, Chankyu Son, and Kwanjung Yee. 
 'A Novel Direct Optimization Framework for Hypersonic Waverider Inverse Design Methods'.
